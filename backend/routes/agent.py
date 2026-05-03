@@ -50,6 +50,83 @@ GATED_MODEL_IDS = {
     "openai/gpt-5.5",
 }
 
+# Chinese domestic LLM providers: (env_key, model_entry).
+# A model is only surfaced in the UI when its API key env var is set.
+_CHINESE_PROVIDER_MODELS: list[tuple[str, dict[str, Any]]] = [
+    (
+        "DEEPSEEK_API_KEY",
+        {
+            "id": "deepseek/deepseek-chat",
+            "label": "DeepSeek V3",
+            "provider": "deepseek",
+            "tier": "free",
+        },
+    ),
+    (
+        "DEEPSEEK_API_KEY",
+        {
+            "id": "deepseek/deepseek-reasoner",
+            "label": "DeepSeek R2",
+            "provider": "deepseek",
+            "tier": "free",
+        },
+    ),
+    (
+        "DASHSCOPE_API_KEY",
+        {
+            "id": "qwen/qwen-plus",
+            "label": "Qwen Plus",
+            "provider": "qwen",
+            "tier": "free",
+        },
+    ),
+    (
+        "DASHSCOPE_API_KEY",
+        {
+            "id": "qwen/qwen-max",
+            "label": "Qwen Max",
+            "provider": "qwen",
+            "tier": "free",
+        },
+    ),
+    (
+        "MOONSHOT_API_KEY",
+        {
+            "id": "moonshot/moonshot-v1-8k",
+            "label": "Kimi (Direct)",
+            "provider": "moonshot",
+            "tier": "free",
+        },
+    ),
+    (
+        "ZHIPUAI_API_KEY",
+        {
+            "id": "zhipuai/glm-4-plus",
+            "label": "GLM-4 Plus",
+            "provider": "zhipuai",
+            "tier": "free",
+        },
+    ),
+    (
+        "DOUBAO_API_KEY",
+        {
+            "id": "doubao/doubao-pro-32k",
+            "label": "Doubao Pro",
+            "provider": "doubao",
+            "tier": "free",
+        },
+    ),
+    (
+        "BAICHUAN_API_KEY",
+        {
+            "id": "baichuan/Baichuan4-Air",
+            "label": "Baichuan4 Air",
+            "provider": "baichuan",
+            "tier": "free",
+        },
+    ),
+]
+
 
 def _claude_picker_model_id() -> str:
     """Return the model ID used by the Claude option in the UI.
@@ -64,7 +141,7 @@ def _claude_picker_model_id() -> str:
 
 
 def _available_models() -> list[dict[str, Any]]:
-    models = [
+    models: list[dict[str, Any]] = [
         {
             "id": "moonshotai/Kimi-K2.6",
             "label": "Kimi K2.6",
@@ -104,10 +181,13 @@ def _available_models() -> list[dict[str, Any]]:
             "tier": "free",
         },
     ]
+    # Append Chinese domestic models whose API key env var is present.
+    seen_ids = {m["id"] for m in models}
+    for env_key, entry in _CHINESE_PROVIDER_MODELS:
+        if os.environ.get(env_key) and entry["id"] not in seen_ids:
+            models.append(entry)
+            seen_ids.add(entry["id"])
     return models
-
-
-AVAILABLE_MODELS = _available_models()
 
 
 def _is_gated_model(model_id: str) -> bool:
@@ -297,7 +377,7 @@ async def get_model() -> dict:
     """Get current model and available models. No auth required."""
     return {
         "current": session_manager.config.model_name,
-        "available": AVAILABLE_MODELS,
+        "available": _available_models(),
     }
 
 
@@ -394,7 +474,7 @@ async def create_session(
     if isinstance(body, dict):
         model = body.get("model")
 
-    valid_ids = {m["id"] for m in AVAILABLE_MODELS}
+    valid_ids = {m["id"] for m in _available_models()}
     if model and model not in valid_ids:
         raise HTTPException(status_code=400, detail=f"Unknown model: {model}")
 
@@ -439,7 +519,7 @@ async def restore_session_summary(
     hf_token = resolve_hf_request_token(request)
 
     model = body.get("model")
-    valid_ids = {m["id"] for m in AVAILABLE_MODELS}
+    valid_ids = {m["id"] for m in _available_models()}
     if model and model not in valid_ids:
         raise HTTPException(status_code=400, detail=f"Unknown model: {model}")
 
@@ -505,7 +585,7 @@ async def set_session_model(
     model_id = body.get("model")
     if not model_id:
         raise HTTPException(status_code=400, detail="Missing 'model' field")
-    valid_ids = {m["id"] for m in AVAILABLE_MODELS}
+    valid_ids = {m["id"] for m in _available_models()}
     if model_id not in valid_ids:
         raise HTTPException(status_code=400, detail=f"Unknown model: {model_id}")
     await _require_hf_for_gated_model(request, model_id)

@@ -3,9 +3,52 @@
 Kept separate from ``agent_loop`` so tools (research, context compaction, etc.)
 can import it without pulling in the whole agent loop / tool router and
 creating circular imports.
+
+## Chinese domestic LLM providers
+
+Models with the following prefixes are routed to their native OpenAI-compatible
+API endpoints. Set the corresponding environment variable to activate them:
+
+  deepseek/<model>   → https://api.deepseek.com/v1        DEEPSEEK_API_KEY
+  qwen/<model>       → https://dashscope.aliyuncs.com/...  DASHSCOPE_API_KEY
+  moonshot/<model>   → https://api.moonshot.cn/v1          MOONSHOT_API_KEY
+  zhipuai/<model>    → https://open.bigmodel.cn/...        ZHIPUAI_API_KEY
+  doubao/<model>     → https://ark.volces.com/api/v3       DOUBAO_API_KEY
+  baichuan/<model>   → https://api.baichuan-ai.com/v1      BAICHUAN_API_KEY
 """
 
+import os
+
 from agent.core.hf_tokens import get_hf_bill_to, resolve_hf_router_token
+
+# Chinese domestic LLM providers: prefix → (api_base, env_key)
+# All use OpenAI-compatible endpoints; the prefix is stripped before routing.
+_CHINESE_PROVIDERS: dict[str, tuple[str, str]] = {
+    "deepseek/": (
+        "https://api.deepseek.com/v1",
+        "DEEPSEEK_API_KEY",
+    ),
+    "qwen/": (
+        "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "DASHSCOPE_API_KEY",
+    ),
+    "moonshot/": (
+        "https://api.moonshot.cn/v1",
+        "MOONSHOT_API_KEY",
+    ),
+    "zhipuai/": (
+        "https://open.bigmodel.cn/api/paas/v4/",
+        "ZHIPUAI_API_KEY",
+    ),
+    "doubao/": (
+        "https://ark.volces.com/api/v3",
+        "DOUBAO_API_KEY",
+    ),
+    "baichuan/": (
+        "https://api.baichuan-ai.com/v1",
+        "BAICHUAN_API_KEY",
+    ),
+}
 
 
 def _resolve_hf_router_token(session_hf_token: str | None = None) -> str | None:
@@ -179,6 +222,23 @@ def _resolve_llm_params(
             else:
                 params["reasoning_effort"] = reasoning_effort
         return params
+
+    # Chinese domestic LLM providers (OpenAI-compatible endpoints)
+    for prefix, (api_base, env_key) in _CHINESE_PROVIDERS.items():
+        if model_name.startswith(prefix):
+            api_key = os.environ.get(env_key)
+            if not api_key:
+                raise ValueError(
+                    f"Model '{model_name}' requires the {env_key} environment variable. "
+                    f"Add '{env_key}=<your-key>' to your .env file."
+                )
+            # Strip the provider prefix; pass the bare model name to the API.
+            bare_model = model_name[len(prefix):]
+            return {
+                "model": f"openai/{bare_model}",
+                "api_base": api_base,
+                "api_key": api_key,
+            }
 
     hf_model = model_name.removeprefix("huggingface/")
     api_key = _resolve_hf_router_token(session_hf_token)
