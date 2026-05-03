@@ -27,11 +27,21 @@ Create a `.env` file in the project root (or export these in your shell):
 
 ```bash
 ANTHROPIC_API_KEY=<your-anthropic-api-key> # if using anthropic models
-OPENAI_API_KEY=<your-openai-api-key> # if using openai models
+OPENAI_API_KEY=<your-openai-api-key>       # if using openai models
 HF_TOKEN=<your-hugging-face-token>
-GITHUB_TOKEN=<github-personal-access-token> 
+GITHUB_TOKEN=<github-personal-access-token>
+
+# Chinese domestic LLM providers (set any that apply; each unlocks its models)
+DEEPSEEK_API_KEY=<your-deepseek-api-key>   # DeepSeek V3 / R2  → https://platform.deepseek.com
+DASHSCOPE_API_KEY=<your-dashscope-key>     # Qwen Plus / Max   → https://dashscope.aliyun.com
+MOONSHOT_API_KEY=<your-moonshot-key>       # Kimi (direct)     → https://platform.moonshot.cn
+ZHIPUAI_API_KEY=<your-zhipuai-key>         # GLM-4 Plus        → https://open.bigmodel.cn
+DOUBAO_API_KEY=<your-doubao-key>           # Doubao Pro        → https://www.volcengine.com/product/doubao
+BAICHUAN_API_KEY=<your-baichuan-key>       # Baichuan4 Air     → https://www.baichuan-ai.com
 ```
 If no `HF_TOKEN` is set, the CLI will prompt you to paste one on first launch. To get a GITHUB_TOKEN follow the tutorial [here](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-fine-grained-personal-access-token).
+
+> **中国用户提示**：国产大模型可以完全绕过海外 API 服务，在中国大陆网络环境下直接调用。只需在 `.env` 中填入对应平台的 API Key，后端会自动识别并在模型选择菜单中显示该模型。例如只需设置 `DEEPSEEK_API_KEY`，即可在 Web UI 和 CLI 中使用 DeepSeek V3 / R2。同时，可将 `ML_INTERN_CLAUDE_MODEL_ID` 设置为任意国产模型 ID（如 `deepseek/deepseek-chat`）作为默认模型。
 
 ### Usage
 

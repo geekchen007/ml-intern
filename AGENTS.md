@@ -14,6 +14,7 @@ Notes:
 - If `127.0.0.1:7860` is already owned by another local process, binding the backend to `::1` lets the Vite proxy resolve `localhost` cleanly.
 - Prefer `npm ci` over `npm install` for setup, since `npm install` may rewrite `frontend/package-lock.json` metadata depending on npm version.
 - Production defaults to the Bedrock Claude model. For local development with a personal Anthropic key, set `ANTHROPIC_API_KEY` and `ML_INTERN_CLAUDE_MODEL_ID=anthropic/claude-opus-4-6` before starting the backend. Other models are selected through the app's model switcher.
+- **Chinese domestic models**: set any of `DEEPSEEK_API_KEY`, `DASHSCOPE_API_KEY`, `MOONSHOT_API_KEY`, `ZHIPUAI_API_KEY`, `DOUBAO_API_KEY`, or `BAICHUAN_API_KEY` in `.env`. The backend automatically surfaces those models in the UI. To make a domestic model the default, also set `ML_INTERN_CLAUDE_MODEL_ID=deepseek/deepseek-chat` (or any other `<provider>/<model>` id). See `agent/core/llm_params.py` → `_CHINESE_PROVIDERS` for the full provider-to-endpoint mapping.
 
 ## GitHub CLI
 
